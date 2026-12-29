@@ -111,7 +111,7 @@ window.switchAdminTab = function(tabId, btn, updateHash) {
   }
 
   if (tabId === 'tab-leaves') { loadAdminLeaves(); populateStaffSelectForAssign(); }
-  if (tabId === 'tab-results-admin') loadAdminStudentResults();
+  if (tabId === 'tab-results-admin') { loadAdminStudentResults(); loadAdminSignatures(); }
   if (tabId === 'tab-docs') loadAdminDocs();
   if (tabId === 'tab-notices') loadAdminNotices();
   if (tabId === 'tab-gallery') loadAdminGallery();
@@ -171,6 +171,7 @@ function loadAllAdminData() {
   populateStaffSelectForAssign();
   loadAdminEnquiries();
   loadAdminStudentResults();
+  loadAdminSignatures();
   loadAdminStaff();
   loadAdminDocs();
   loadAdminNotices();
@@ -1007,7 +1008,7 @@ async function loadAdminStudentResults() {
           '<td>' + s.percentage + '%</td>' +
           '<td><span style="color:' + (s.result_status === 'PASSED' ? '#16a34a' : '#dc2626') + '; font-weight:700;">' + s.result_status + '</span></td>' +
           '<td>' +
-            '<button type="button" class="btn-edit" onclick="editStudentResult(\'' + s.id + '\')">✏️️ Edit</button>' +
+            '<button type="button" class="btn-edit" onclick="editStudentResult(\'' + s.id + '\')">✏ Edit</button>' +
             '<button type="button" class="btn-delete" onclick="deleteStudentResult(\'' + s.id + '\')">Delete</button>' +
           '</td>' +
         '</tr>';
@@ -1280,7 +1281,7 @@ window.editStaff = async function(id) {
   document.getElementById("staffPhotoLabel").textContent = "Update Staff Photo (Optional, leave blank to keep current)";
   document.getElementById("staffPhotoHelp").textContent = "Leave blank to keep existing photo. If uploading new, max size 50 KB.";
 
-  document.getElementById("staffFormModeTitle").textContent = "✏️️ Edit Staff Member: " + s.name;
+  document.getElementById("staffFormModeTitle").textContent = "✏ Edit Staff Member: " + s.name;
   document.getElementById("saveStaffBtn").textContent = "Update Staff Member";
   document.getElementById("cancelStaffEditBtn").style.display = "inline-block";
   document.getElementById("staffFormPanel").scrollIntoView({ behavior: 'smooth' });
@@ -1579,6 +1580,140 @@ window.deleteEnquiry = async function(id) {
   if (!confirm("Are you sure you want to delete this enquiry?")) return;
   await client.from("enquiries").delete().eq("id", id);
   loadAdminEnquiries();
+};
+
+// ---------------- 9. RESULT SIGNATURES MANAGEMENT ----------------
+window.loadAdminSignatures = async function() {
+  var tbody = document.getElementById("signaturesTableBody");
+  var prevP = document.getElementById("previewSigPrincipal");
+  var prevE = document.getElementById("previewSigExam");
+  if (!client) return;
+
+  var res = await client.from("result_signatures").select("*").order("role_type");
+  if (!res.data) return;
+
+  if (prevP) prevP.innerHTML = "";
+  if (prevE) prevE.innerHTML = "";
+
+  var rows = [];
+  res.data.forEach(function(sig) {
+    var imgHtml = '<img src="' + sig.signature_url + '" style="max-height:42px; max-width:140px; object-fit:contain; background:#fff; border:1px solid #cbd5e1; border-radius:4px; padding:2px;" />';
+    if (sig.id === "PRINCIPAL" && prevP) prevP.innerHTML = imgHtml;
+    if (sig.id === "EXAM_INCHARGE" && prevE) prevE.innerHTML = imgHtml;
+
+    var label = sig.role_type === "CLASS_TEACHER"
+      ? sig.class_name + " (Class Teacher)"
+      : (sig.id === "PRINCIPAL" ? "Principal (All Classes)" : "Exam In-Charge (All Classes)");
+    var secText = sig.role_type === "CLASS_TEACHER"
+      ? (sig.section === "BOTH" ? "Combined (A & B)" : "Section " + sig.section)
+      : "ALL";
+
+    rows.push(
+      '<tr>' +
+        '<td><strong>' + label + '</strong></td>' +
+        '<td>' + secText + '</td>' +
+        '<td>' + imgHtml + '</td>' +
+        '<td><button type="button" class="btn-delete" onclick="deleteSignature(\'' + sig.id + '\')">Delete</button></td>' +
+      '</tr>'
+    );
+  });
+
+  if (tbody) {
+    tbody.innerHTML = rows.length > 0
+      ? rows.join("")
+      : '<tr><td colspan="4" style="color:#64748b;">No signatures uploaded yet.</td></tr>';
+  }
+};
+
+window.uploadCommonSignature = async function(roleId, fileInputId) {
+  var fileInput = document.getElementById(fileInputId);
+  var status = document.getElementById("sigStatusMsg");
+  if (!fileInput || !fileInput.files || !fileInput.files[0]) {
+    alert("Please select a signature image first.");
+    return;
+  }
+
+  var file = fileInput.files[0];
+  status.style.color = "#0284c7";
+  status.textContent = "Uploading " + roleId + " signature...";
+
+  try {
+    var ext = file.name.split('.').pop().toLowerCase() || 'png';
+    var path = roleId.toLowerCase() + "_" + Date.now() + "." + ext;
+    var up = await client.storage.from("signatures").upload(path, file, { upsert: true });
+    if (up.error) throw up.error;
+    var pub = client.storage.from("signatures").getPublicUrl(path);
+
+    var ins = await client.from("result_signatures").upsert([{
+      id: roleId,
+      role_type: roleId,
+      class_name: null,
+      section: null,
+      signature_url: pub.data.publicUrl,
+      updated_at: new Date().toISOString()
+    }], { onConflict: "id" });
+    if (ins.error) throw ins.error;
+
+    fileInput.value = "";
+    status.style.color = "#16a34a";
+    status.textContent = roleId.replace("_", " ") + " signature saved!";
+    loadAdminSignatures();
+  } catch (err) {
+    status.style.color = "#dc2626";
+    status.textContent = "Error: " + err.message;
+  }
+};
+
+window.uploadClassTeacherSignature = async function(e) {
+  e.preventDefault();
+  var cls = document.getElementById("sigClassSelect").value;
+  var sec = document.getElementById("sigSectionSelect").value;
+  var fileInput = document.getElementById("sigTeacherFile");
+  var status = document.getElementById("sigStatusMsg");
+
+  if (!fileInput.files || !fileInput.files[0]) {
+    alert("Please choose a signature image.");
+    return;
+  }
+
+  var file = fileInput.files[0];
+  status.style.color = "#0284c7";
+  status.textContent = "Uploading class teacher signature...";
+
+  try {
+    var id = cls + "__" + sec;
+    var ext = file.name.split('.').pop().toLowerCase() || 'png';
+    var safeCls = cls.replace(/\s+/g, '_').toLowerCase();
+    var path = safeCls + "_" + sec.toLowerCase() + "_" + Date.now() + "." + ext;
+
+    var up = await client.storage.from("signatures").upload(path, file, { upsert: true });
+    if (up.error) throw up.error;
+    var pub = client.storage.from("signatures").getPublicUrl(path);
+
+    var ins = await client.from("result_signatures").upsert([{
+      id: id,
+      role_type: "CLASS_TEACHER",
+      class_name: cls,
+      section: sec,
+      signature_url: pub.data.publicUrl,
+      updated_at: new Date().toISOString()
+    }], { onConflict: "id" });
+    if (ins.error) throw ins.error;
+
+    fileInput.value = "";
+    status.style.color = "#16a34a";
+    status.textContent = "Saved signature for " + cls + " (" + (sec === "BOTH" ? "Combined A & B" : "Sec " + sec) + ")!";
+    loadAdminSignatures();
+  } catch (err) {
+    status.style.color = "#dc2626";
+    status.textContent = "Error: " + err.message;
+  }
+};
+
+window.deleteSignature = async function(id) {
+  if (!confirm("Delete this signature?")) return;
+  await client.from("result_signatures").delete().eq("id", id);
+  loadAdminSignatures();
 };
 
 // ---------------- INITIALIZATION & AUTH ----------------
