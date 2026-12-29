@@ -1415,9 +1415,16 @@ if (noticeForm) {
 
     var title = document.getElementById("noticeTitle").value.trim();
     var date = document.getElementById("noticeDate").value;
+    var urlEl = document.getElementById("noticeUrl");
+    var externalUrl = (urlEl && urlEl.value.trim()) ? urlEl.value.trim() : null;
     var body = document.getElementById("noticeBody").value.trim();
 
-    var ins = await client.from("notices").insert([{ title: title, notice_date: date, body: body }]);
+    var ins = await client.from("notices").insert([{
+      title: title,
+      notice_date: date,
+      external_url: externalUrl,
+      body: body
+    }]);
     if (ins.error) {
       status.style.color = "#dc2626";
       status.textContent = "Error: " + ins.error.message;
@@ -1438,15 +1445,24 @@ async function loadAdminNotices() {
   if (res.data) {
     if (res.data.length > 0) {
       tbody.innerHTML = res.data.map(function(n) {
+        var titleHtml = n.external_url
+          ? '<a href="' + n.external_url + '" target="_blank" rel="noopener noreferrer" style="color:#0284c7; font-weight:700; text-decoration:underline;">' + (n.title || '') + ' ↗</a>'
+          : '<strong>' + (n.title || '') + '</strong>';
+
+        var linkCell = n.external_url
+          ? '<a href="' + n.external_url + '" target="_blank" rel="noopener noreferrer" style="color:#0284c7; font-weight:600;">Open Link ↗</a>'
+          : '<span style="color:#94a3b8;">-</span>';
+
         return '<tr>' +
           '<td>' + formatDateDMY(n.notice_date) + '</td>' +
-          '<td><strong>' + (n.title || '') + '</strong></td>' +
+          '<td>' + titleHtml + '</td>' +
           '<td>' + (n.body || '') + '</td>' +
+          '<td>' + linkCell + '</td>' +
           '<td><button type="button" class="btn-delete" onclick="deleteNotice(\'' + n.id + '\')">Delete</button></td>' +
         '</tr>';
       }).join("");
     } else {
-      tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #64748b;">No notices posted.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #64748b;">No notices posted.</td></tr>';
     }
   }
 }
