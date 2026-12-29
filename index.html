@@ -519,7 +519,7 @@
       }).join("");
     };
 
-    // Render Notice Board
+// Render Notice Board (with clickable heading URL support)
     window.renderNotices = function() {
       var nCont = document.getElementById("noticeList");
       var hCont = document.getElementById("homeNoticeList");
@@ -530,9 +530,15 @@
         return;
       }
       var html = window.allNotices.map(function(item) {
+        var safeTitle = window.escapeHtml(item.title || '');
+        var hasUrl = item.external_url && String(item.external_url).trim() !== '';
+        var titleHtml = hasUrl
+          ? '<a href="' + window.escapeHtml(item.external_url.trim()) + '" target="_blank" rel="noopener noreferrer" style="color:#0b3c5d; font-weight:700; text-decoration:underline; cursor:pointer;">' + safeTitle + ' ↗</a>'
+          : '<span style="color:#0f172a; font-weight:600;">' + safeTitle + '</span>';
+
         return '<div style="padding:14px; border-radius:6px; background:#f8fafc; border-left:4px solid #0284c7; margin-bottom:10px;">' +
           '<div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">' +
-            '<span style="color:#0f172a; font-weight:600;">' + window.escapeHtml(item.title || '') + '</span>' +
+            titleHtml +
             '<span style="font-size:0.82rem; color:#64748b; background:#e2e8f0; padding:2px 8px; border-radius:4px;">' + window.escapeHtml(window.formatDateDMY(item.notice_date)) + '</span>' +
           '</div>' +
           '<p style="color:#475569; font-size:0.92rem; margin-top:4px;">' + window.escapeHtml(item.body || '') + '</p>' +
