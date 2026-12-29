@@ -686,30 +686,34 @@
         </div>
 
         <!-- TAB 7: NOTICE BOARD -->
-        <div id="tab-notices" class="admin-tab-pane">
-          <div class="panel-card">
-            <h3>Publish Notice</h3>
-            <form id="noticeForm">
-              <div class="form-grid-2">
-                <div class="form-field"><label>Notice Title *</label><input type="text" id="noticeTitle" required /></div>
-                <div class="form-field"><label>Notice Date *</label><input type="date" id="noticeDate" required /></div>
-              </div>
-              <div class="form-field"><label>Notice Description *</label><textarea id="noticeBody" rows="4" required></textarea></div>
-              <button type="submit" id="saveNoticeBtn" class="btn-submit">Publish Notice</button>
-              <p id="noticeStatus" style="margin-top: 10px; font-weight: 600; font-size: 0.9rem;"></p>
-            </form>
-          </div>
+<div id="tab-notices" class="admin-tab-pane">
+  <div class="panel-card">
+    <h3>Publish Notice</h3>
+    <form id="noticeForm">
+      <div class="form-grid-2">
+        <div class="form-field"><label>Notice Title *</label><input type="text" id="noticeTitle" required /></div>
+        <div class="form-field"><label>Notice Date *</label><input type="date" id="noticeDate" required /></div>
+      </div>
+      <div class="form-field">
+        <label>Link / URL (Optional — opens when heading is clicked)</label>
+        <input type="url" id="noticeUrl" placeholder="https://example.com/notice-or-form" />
+      </div>
+      <div class="form-field"><label>Notice Description *</label><textarea id="noticeBody" rows="4" required></textarea></div>
+      <button type="submit" id="saveNoticeBtn" class="btn-submit">Publish Notice</button>
+      <p id="noticeStatus" style="margin-top: 10px; font-weight: 600; font-size: 0.9rem;"></p>
+    </form>
+  </div>
 
-          <div class="panel-card">
-            <h3>Active Notice Board</h3>
-            <div class="table-responsive">
-              <table class="styled-table">
-                <thead><tr><th>Date</th><th>Title</th><th>Description</th><th>Action</th></tr></thead>
-                <tbody id="noticeTableBody"><tr><td colspan="4" style="text-align:center;">Loading notices...</td></tr></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+  <div class="panel-card">
+    <h3>Active Notice Board</h3>
+    <div class="table-responsive">
+      <table class="styled-table">
+        <thead><tr><th>Date</th><th>Title</th><th>Description</th><th>Link</th><th>Action</th></tr></thead>
+        <tbody id="noticeTableBody"><tr><td colspan="5" style="text-align:center;">Loading notices...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
 
         <!-- TAB 8: PHOTO GALLERY & CAMPUS SLIDER -->
         <div id="tab-gallery" class="admin-tab-pane">
