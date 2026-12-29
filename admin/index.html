@@ -168,7 +168,7 @@
     </aside>
 
     <main class="main-panel">
-      <!-- TOP NAVBAR: ALL BUTTONS ALIGNED HORIZONTALLY, STUDENT PROFILES OPENS IN NEW TAB -->
+      <!-- TOP NAVBAR -->
       <div class="top-navbar">
         <div class="page-title" id="pageTitleHeading">Dashboard Overview</div>
         <div class="navbar-right-actions">
@@ -317,7 +317,7 @@
             </div>
           </div>
 
-          <!-- 2. ASSIGN LEAVE TOOL (TAILORED QUOTAS & ENTITLEMENTS) -->
+          <!-- 2. ASSIGN LEAVE TOOL -->
           <div class="panel-card" style="border-top: 4px solid #0284c7; background: #f0f9ff;">
             <h3>
               <span>⚙️ Assign Leave Types & Annual Quotas (CCS Rules & RH)</span>
@@ -488,6 +488,76 @@
             </div>
             <button type="button" onclick="executeBatchPromotion()" class="btn-submit" style="background:#ea580c;">🚀 Promote Passed Students Batch</button>
             <p id="promoStatusMsg" style="margin-top: 10px; font-weight: 600; font-size: 0.9rem;"></p>
+          </div>
+
+          <!-- SIGNATURES MANAGEMENT CARD -->
+          <div class="panel-card" style="border-top: 4px solid #7c3aed; background: #faf5ff;">
+            <h3>
+              <span>✍️ Marksheet & Certificate Signatures</span>
+              <span style="font-size:0.8rem; background:#ede9fe; color:#6d28d9; padding:3px 8px; border-radius:4px;">Common + Class/Section</span>
+            </h3>
+            <p style="color:#475569; font-size:0.88rem; margin-bottom:16px;">
+              Upload transparent PNG or white-background JPG images (recommended). Principal and Exam In-Charge apply to all classes automatically.
+            </p>
+
+            <!-- Common Signatures -->
+            <div class="form-grid-2" style="margin-bottom:18px; padding-bottom:16px; border-bottom:1px dashed #d8b4fe;">
+              <div class="form-field">
+                <label>Principal Signature (All Classes)</label>
+                <input type="file" id="sigPrincipalFile" accept="image/*" />
+                <button type="button" onclick="uploadCommonSignature('PRINCIPAL', 'sigPrincipalFile')" class="btn-submit" style="background:#7c3aed; margin-top:6px; padding:7px 14px; font-size:0.85rem;">Upload Principal Sig</button>
+                <div id="previewSigPrincipal" style="margin-top:8px;"></div>
+              </div>
+              <div class="form-field">
+                <label>Exam In-Charge Signature (All Classes)</label>
+                <input type="file" id="sigExamFile" accept="image/*" />
+                <button type="button" onclick="uploadCommonSignature('EXAM_INCHARGE', 'sigExamFile')" class="btn-submit" style="background:#7c3aed; margin-top:6px; padding:7px 14px; font-size:0.85rem;">Upload Exam In-Charge Sig</button>
+                <div id="previewSigExam" style="margin-top:8px;"></div>
+              </div>
+            </div>
+
+            <!-- Class Teacher Signature -->
+            <form onsubmit="uploadClassTeacherSignature(event)">
+              <div class="form-grid-3">
+                <div class="form-field">
+                  <label>Class *</label>
+                  <select id="sigClassSelect" required>
+                    <option value="Class VI">Class VI</option>
+                    <option value="Class VII">Class VII</option>
+                    <option value="Class VIII">Class VIII</option>
+                    <option value="Class IX">Class IX</option>
+                    <option value="Class X">Class X</option>
+                    <option value="Class XI">Class XI</option>
+                    <option value="Class XII">Class XII</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label>Section *</label>
+                  <select id="sigSectionSelect" required>
+                    <option value="A">Section A</option>
+                    <option value="B">Section B</option>
+                    <option value="BOTH">Combined (Both A & B)</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label>Class Teacher Signature File *</label>
+                  <input type="file" id="sigTeacherFile" accept="image/*" required />
+                </div>
+              </div>
+              <button type="submit" class="btn-submit" style="background:#6d28d9;">Upload Class Teacher Signature</button>
+              <span id="sigStatusMsg" style="margin-left:12px; font-weight:700; font-size:0.88rem;"></span>
+            </form>
+
+            <div class="table-responsive" style="margin-top:16px;">
+              <table class="styled-table">
+                <thead>
+                  <tr><th>Role / Class</th><th>Section</th><th>Signature Preview</th><th>Action</th></tr>
+                </thead>
+                <tbody id="signaturesTableBody">
+                  <tr><td colspan="4" style="color:#64748b;">Loading saved signatures...</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div class="panel-card" id="studentFormPanel">
@@ -686,34 +756,34 @@
         </div>
 
         <!-- TAB 7: NOTICE BOARD -->
-<div id="tab-notices" class="admin-tab-pane">
-  <div class="panel-card">
-    <h3>Publish Notice</h3>
-    <form id="noticeForm">
-      <div class="form-grid-2">
-        <div class="form-field"><label>Notice Title *</label><input type="text" id="noticeTitle" required /></div>
-        <div class="form-field"><label>Notice Date *</label><input type="date" id="noticeDate" required /></div>
-      </div>
-      <div class="form-field">
-        <label>Link / URL (Optional — opens when heading is clicked)</label>
-        <input type="url" id="noticeUrl" placeholder="https://example.com/notice-or-form" />
-      </div>
-      <div class="form-field"><label>Notice Description *</label><textarea id="noticeBody" rows="4" required></textarea></div>
-      <button type="submit" id="saveNoticeBtn" class="btn-submit">Publish Notice</button>
-      <p id="noticeStatus" style="margin-top: 10px; font-weight: 600; font-size: 0.9rem;"></p>
-    </form>
-  </div>
+        <div id="tab-notices" class="admin-tab-pane">
+          <div class="panel-card">
+            <h3>Publish Notice</h3>
+            <form id="noticeForm">
+              <div class="form-grid-2">
+                <div class="form-field"><label>Notice Title *</label><input type="text" id="noticeTitle" required /></div>
+                <div class="form-field"><label>Notice Date *</label><input type="date" id="noticeDate" required /></div>
+              </div>
+              <div class="form-field">
+                <label>Link / URL (Optional — opens when heading is clicked)</label>
+                <input type="url" id="noticeUrl" placeholder="https://example.com/notice-or-form" />
+              </div>
+              <div class="form-field"><label>Notice Description *</label><textarea id="noticeBody" rows="4" required></textarea></div>
+              <button type="submit" id="saveNoticeBtn" class="btn-submit">Publish Notice</button>
+              <p id="noticeStatus" style="margin-top: 10px; font-weight: 600; font-size: 0.9rem;"></p>
+            </form>
+          </div>
 
-  <div class="panel-card">
-    <h3>Active Notice Board</h3>
-    <div class="table-responsive">
-      <table class="styled-table">
-        <thead><tr><th>Date</th><th>Title</th><th>Description</th><th>Link</th><th>Action</th></tr></thead>
-        <tbody id="noticeTableBody"><tr><td colspan="5" style="text-align:center;">Loading notices...</td></tr></tbody>
-      </table>
-    </div>
-  </div>
-</div>
+          <div class="panel-card">
+            <h3>Active Notice Board</h3>
+            <div class="table-responsive">
+              <table class="styled-table">
+                <thead><tr><th>Date</th><th>Title</th><th>Description</th><th>Link</th><th>Action</th></tr></thead>
+                <tbody id="noticeTableBody"><tr><td colspan="5" style="text-align:center;">Loading notices...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
 
         <!-- TAB 8: PHOTO GALLERY & CAMPUS SLIDER -->
         <div id="tab-gallery" class="admin-tab-pane">
@@ -744,7 +814,7 @@
 
       </div>
 
-      <!-- FOOTER CONTAINER WITH LOGGED-IN EMAIL STATUS -->
+      <!-- FOOTER -->
       <footer style="padding: 16px 30px; background: #ffffff; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: #64748b;">
         <div>EMRS Subdega Management System</div>
         <div class="user-info">
@@ -754,6 +824,6 @@
     </main>
   </div>
 
-  <script src="app.js?v=3.0"></script>
+  <script src="app.js?v=3.2"></script>
 </body>
 </html>
